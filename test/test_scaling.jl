@@ -152,6 +152,14 @@ md["data"][1,2] = DateTime(2000,2,1)
 
 @test CDM.dataset(md["data"]) == md
 
+# no allocation per element when decoding or encoding times
+t = DateTime(2000,1,1) .+ Day.(1:10_000)
+tv = CDM.defVar(md,"time",t,("time",), attrib = OrderedDict{String,Any}("units" => "days since 2000-01-01"))
+tv[:] = t
+@test tv[:] == t
+@test @allocations(tv[:]) < 1000
+@test @allocations(tv[:] = t) < 1000
+
 md.attrib["history"] == "lala"
 
 @test haskey(md.attrib,"history")

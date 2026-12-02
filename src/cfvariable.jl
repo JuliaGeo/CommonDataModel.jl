@@ -364,7 +364,8 @@ end
     CFtransform(data,fv,scale_factor,add_offset,DTsource,maskingvalue,DTcast)
 
 # in-place version
-function CFtransformdata!(out,data::AbstractArray{T,N},fv,scale_factor,add_offset,DTsource,maskingvalue) where {T,N}
+# `::Type{S}` forces specialization on the time type; otherwise each element is dispatched at runtime
+function CFtransformdata!(out,data::AbstractArray{T,N},fv,scale_factor,add_offset,DTsource::Union{Nothing,Type{S}},maskingvalue) where {T,N,S}
     DTcast = eltype(out)
     @inbounds @simd for i in eachindex(data)
         out[i] = CFtransform(data[i],fv,scale_factor,add_offset,DTsource,maskingvalue,DTcast)
@@ -398,10 +399,16 @@ end
 
 # for arrays
 @inline function CFinvtransformdata(data::AbstractArray{T,N},fv,scale_factor,add_offset,DTsource,maskingvalue,DT) where {T,N}
+    out = Array{DT,N}(undef,size(data))
+    return CFinvtransformdata!(out,data,fv,scale_factor,add_offset,DTsource,maskingvalue)
+end
+
+# `DTsource::Type{S}`: see `CFtransformdata!`
+function CFinvtransformdata!(out,data,fv,scale_factor,add_offset,DTsource::Union{Nothing,Type{S}},maskingvalue) where S
+    DT = eltype(out)
     inv_scale_factor = _inv(scale_factor)
     minus_offset = _minus(add_offset)
 
-    out = Array{DT,N}(undef,size(data))
     @inbounds @simd for i in eachindex(data)
         out[i] = CFinvtransform(data[i],fv,inv_scale_factor,minus_offset,DTsource,maskingvalue,DT)
     end
