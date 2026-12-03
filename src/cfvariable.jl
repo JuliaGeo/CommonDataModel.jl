@@ -364,8 +364,10 @@ end
     CFtransform(data,fv,scale_factor,add_offset,DTsource,maskingvalue,DTcast)
 
 # in-place version
-# `::Type{S}` forces specialization on the time type; otherwise each element is dispatched at runtime
-function CFtransformdata!(out,data::AbstractArray{T,N},fv,scale_factor,add_offset,DTsource::Union{Nothing,Type{S}},maskingvalue) where {T,N,S}
+# `DTS` forces specialization on the time type (Julia does not specialize on pass-through
+# `Type` arguments); otherwise each element is dispatched at runtime. Not `Union{Nothing,Type{S}}`:
+# `S` would be unbound for `nothing` (Aqua unbound_args).
+function CFtransformdata!(out,data::AbstractArray{T,N},fv,scale_factor,add_offset,DTsource::DTS,maskingvalue) where {T,N,DTS}
     DTcast = eltype(out)
     @inbounds @simd for i in eachindex(data)
         out[i] = CFtransform(data[i],fv,scale_factor,add_offset,DTsource,maskingvalue,DTcast)
@@ -403,8 +405,8 @@ end
     return CFinvtransformdata!(out,data,fv,scale_factor,add_offset,DTsource,maskingvalue)
 end
 
-# `DTsource::Type{S}`: see `CFtransformdata!`
-function CFinvtransformdata!(out,data,fv,scale_factor,add_offset,DTsource::Union{Nothing,Type{S}},maskingvalue) where S
+# `DTS`: see `CFtransformdata!`
+function CFinvtransformdata!(out,data,fv,scale_factor,add_offset,DTsource::DTS,maskingvalue) where DTS
     DT = eltype(out)
     inv_scale_factor = _inv(scale_factor)
     minus_offset = _minus(add_offset)
